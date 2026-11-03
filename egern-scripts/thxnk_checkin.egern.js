@@ -3,6 +3,10 @@
 //   先登录 POST /api/v1/auth/login，再签到 POST /api/v1/finance/checkins
 //   鉴权是 Cookie 会话 + X-CSRF-Token，不是 Bearer token。
 //   所以脚本每次运行时自己登录一次，不依赖 Safari / App 里已登录的会话。
+//   关键修复（2026-11-03 实测）：只带 X-CSRF-Token 不够，服务端还会校验
+//   请求来源（security.csrf_origin_invalid）。浏览器发 POST 时会自动带
+//   Origin，Egern 的 ctx.http 默认不带，所以 POST 必须手动补
+//   Origin: https://thxnk.cc 和 Referer: https://thxnk.cc/。
 //   签到接口本身是幂等的：重复调用不会重复领奖，只会返回已签到。
 //
 // 配置（用 env 传入，不要把账号密码写进脚本正文；模块版和普通 scriptings 版通用）：
@@ -65,6 +69,9 @@ export default async function (ctx) {
       "Accept": "application/json",
       "Content-Type": "application/json",
       "X-Requested-With": "next-portal",
+      // 模拟浏览器同源 POST：没有这两行，服务端会报 csrf_origin_invalid
+      "Origin": BASE,
+      "Referer": BASE + "/",
     };
     if (csrf) h["X-CSRF-Token"] = csrf;
     return Object.assign(h, extra || {});
@@ -110,6 +117,16 @@ export default async function (ctx) {
       return;
     }
 
+    // 2.5 登录后先 GET 一次仪表盘，模拟浏览器登录后进 dashboard 再点签到，
+    //     顺便刷新登录后可能轮换的 next_csrf
+    try {
+      const dash = await ctx.http.get(BASE + "/dashboard", { credentials: "include", timeout: 15000 });
+      updateCsrfFrom(dash);
+      try { await dash.text(); } catch (_) {}
+    } catch (_) {
+      // 拿不到也不致命，继续签到
+    }
+
     // 3. 签到：空对象请求体
     const checkResp = await ctx.http.post(BASE + "/api/v1/finance/checkins", {
       headers: headers(),
@@ -124,9 +141,9 @@ export default async function (ctx) {
       const code = result && result.error ? result.error.code : "";
       const msg = result && result.error ? result.error.message : "";
       if (checkResp.status === 401 || code === "identity.unauthenticated") {
-        fail("thxnk 签到失败", "登录后会话失效，请手动登录一次再试。");
+        fail("thxnk 签到失败", "登录后会话失效，请手动登录一次再试。(HTTP " + checkResp.status + ")");
       } else {
-        fail("thxnk 签到失败", (code ? code + " " : "") + (msg || ("HTTP " + checkResp.status)));
+        fail("thxnk 签到失败", "(HTTP " + checkResp.status + ") " + (code ? code + " " : "") + msg);
       }
       return;
     }
