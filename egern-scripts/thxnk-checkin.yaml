@@ -1,0 +1,41 @@
+# 安装步骤：
+#
+# 1. 把 thxnk_checkin.egern.js 和本文件一起上传到 GitHub 仓库 Pavel-LLL/Egern
+#    的 egern-scripts 目录
+#    （仓库 → egern-scripts → Add file → Upload files → Commit changes）
+#
+# 2. 点开本文件 → Raw → 复制地址栏 URL
+#
+# 3. Egern → Tools → Modules → + → 粘贴 URL → 添加
+#
+# 4. 点进模块 → 设置 → 填写 THXNK_ACCOUNT_NAME（账号）和 THXNK_PASSWORD（密码）
+#
+# 5. 每天 08:00 自动运行并推送结果
+#
+# 说明：账号密码不要写进脚本或本文件，只填在模块设置里。
+# 本脚本按 thxnk.cc 前端代码重写：每次运行先登录再签到，
+# 鉴权是 Cookie 会话 + X-CSRF-Token，不是 Bearer token。
+# 签到接口本身是幂等的，重复调用不会重复领奖。
+# 若账号开了二次验证，脚本会通知你手动处理，不会自动猜 OTP。
+# 注意：本脚本按前端代码编写，尚未用真实账号跑通过，
+# 首次使用建议先把 cron 临时改到接下来几分钟，确认通知正常后再改回 08:00。
+name: thxnk 每日签到
+description: 每日定时登录 thxnk.cc 自动签到并推送结果通知
+author: Pavel-LLL
+# 在 Egern 模块设置页生成图形化表单，无需改脚本
+env_schema:
+  THXNK_ACCOUNT_NAME:
+    name: 账号
+    description: "thxnk.cc 账号"
+  THXNK_PASSWORD:
+    name: 密码
+    description: "thxnk.cc 密码"
+  THXNK_OTP_CODE:
+    name: OTP（可选）
+    description: "仅当账号要求二次验证时填本次 6 位验证码，平时留空"
+scriptings:
+  - schedule:
+      name: thxnk-checkin
+      cron: "0 8 * * *"
+      script_url: "https://raw.githubusercontent.com/Pavel-LLL/Egern/refs/heads/main/egern-scripts/thxnk_checkin.egern.js"
+      timeout: 120
