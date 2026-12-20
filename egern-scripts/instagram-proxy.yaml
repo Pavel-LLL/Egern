@@ -1,0 +1,23 @@
+# Instagram 域名规则集 —— 走代理节点
+#
+# 用法：
+# 1. 把本文件传到你的 GitHub 仓库（如 egern-scripts）
+# 2. 在 Egern 的规则设置里添加规则集，URL 填该文件的 raw 链接
+# 3. 策略选择你的代理策略组（如 Proxy / 节点选择）
+#
+# 来源：GitHub 主流规则集口径一致的核心 4 条（2026-12-20 核查）：
+#   - blackmatrix7/ios_rule_script rule/Clash/Instagram/Instagram.yaml
+#     （Loon / Surge / Shadowrocket 同名文件内容相同，2025-06-06 更新）
+#   - ACL4SSR/ACL4SSR Clash/Ruleset/Instagram.list
+#   - Moli-X/Resources Ruleset/Instagram.list
+# 未采用扩展版：Rabbit-Spec/Surge 的 76 条同步自 v2fly geosite，
+# 其中大部分是仿冒拼写站和卖粉丝的第三方站，非官方域名；
+# 且下面的关键词 instagram 已能兜住那些域名，实际命中差别很小。
+
+domain_suffix_set:
+  - "cdninstagram.com"
+  - "instagr.am"
+  - "instagram.com"
+
+domain_keyword_set:
+  - "instagram"
