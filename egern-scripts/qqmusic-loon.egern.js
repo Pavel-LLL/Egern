@@ -213,7 +213,11 @@ function fetchJSON(url, body, cookie, extraHeaders) {
         body: payload,
         timeout: 15000,
         redirect: "follow",
-        credentials: "omit"
+        credentials: "omit",
+        // 广告域名常被去广告规则 REJECT，模块里的 DIRECT 规则排在主配置
+        // 规则之后压不过去，所以脚本发广告请求时直接指定 DIRECT 策略，
+        // 不走规则匹配（等价于 Loon 版插件里的 DOMAIN,tmead.y.qq.com,DIRECT）。
+        policy: url === AD ? "DIRECT" : undefined
     }).then(async response => {
         const status = response && response.status;
         if (!status || status < 200 || status >= 300) throw new Error("HTTP " + (status || "未知"));
