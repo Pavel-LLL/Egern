@@ -1,0 +1,43 @@
+# QQ音乐 签到与全部金币任务 —— Egern 模块（Loon 版转换）
+# 原始作者 TG@ZenMoFiShi，Loon 版 Omni-2n/loon-plugins qqmusic v5（2026-12-17）
+#
+# 安装步骤：
+# 1. Egern → Tools → Modules → + → 粘贴本文件 raw 链接 → 添加并开启
+# 2. 确认 MITM 已开启且证书已信任（u6.y.qq.com、tmead.y.qq.com）
+# 3. 打开 QQ 音乐，进入金币签到页一次，抓取登录材料
+# 4. 之后每 5 分钟自动运行：续期 → 签到 → 抽奖 → 全部金币任务 → 查余额
+#
+# 与 QX 转换版（qqmusic.yaml）的区别：这一版会主动完成任务，
+# 包括用抓到的广告请求模板做视频任务、收藏歌曲/歌单、关注歌手、
+# 收藏有声书等（带临时收藏清理），不只是领取已可领的奖励。
+# 登录材料与广告模板只保存在 Egern 本机存储里。
+name: QQ音乐 签到与全部金币任务（Loon 版转换）
+description: 定时自动签到、抽奖、领金币并完成全部金币任务。开启 MITM 后在 QQ音乐 打开一次金币签到页抓取登录材料。
+author: ZenMoFiShi（原作）/ Omni-2n（Loon 版）/ Pavel-LLL（Egern 转换）
+homepage: https://github.com/Omni-2n/loon-plugins
+rules:
+  - domain:
+      match: "tmead.y.qq.com"
+      policy: DIRECT
+scriptings:
+  - http_request:
+      name: qqmusic-loon-capture
+      match: "^https:\\/\\/u6\\.y\\.qq\\.com\\/cgi-bin\\/musics\\.fcg\\?.*_webcgikey=(?:GetSignInSummary|TaskActDataReport).*"
+      script_url: "https://raw.githubusercontent.com/Pavel-LLL/Egern/refs/heads/main/egern-scripts/qqmusic-loon.egern.js"
+      body_required: true
+      timeout: 30
+  - http_request:
+      name: qqmusic-loon-ad-template
+      match: "^https:\\/\\/tmead\\.y\\.qq\\.com\\/maproxy\\/getInfo"
+      script_url: "https://raw.githubusercontent.com/Pavel-LLL/Egern/refs/heads/main/egern-scripts/qqmusic-loon.egern.js"
+      body_required: true
+      timeout: 30
+  - schedule:
+      name: qqmusic-loon-task
+      cron: "*/5 * * * *"
+      script_url: "https://raw.githubusercontent.com/Pavel-LLL/Egern/refs/heads/main/egern-scripts/qqmusic-loon.egern.js"
+      timeout: 600
+mitm:
+  hostnames:
+    - "u6.y.qq.com"
+    - "tmead.y.qq.com"
