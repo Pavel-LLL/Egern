@@ -1,0 +1,7 @@
+# 临境Emby-web
+#
+# 用法：在 Egern 的规则设置里添加规则集，URL 填本文件的 raw 链接，
+# 策略选择 DIRECT（直连）。
+# 说明：domain_suffix 命中 realmme.org 自身及子域名。
+domain_suffix_set:
+  - "realmme.org"
