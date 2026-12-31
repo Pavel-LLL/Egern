@@ -1,0 +1,40 @@
+# Discord 域名规则集 —— 走代理节点
+#
+# 来源：blackmatrix7/ios_rule_script rule/Clash/Discord/Discord.yaml
+# （29 条 DOMAIN-SUFFIX，更新于 2025-06-06；其上游为 v2fly
+# domain-list-community 的 geosite:discord，另加 discordapp.page.link）
+#
+# 说明：用完整主机名做 domain_suffix，命中自身及子域名。
+# Discord 语音走 UDP 直连 IP，不走域名，本规则集只覆盖
+# 文字、图片、附件等域名流量；语音能否通取决于节点是否支持 UDP。
+
+domain_suffix_set:
+  - "airhorn.solutions"
+  - "airhornbot.com"
+  - "bigbeans.solutions"
+  - "dis.gd"
+  - "discord-activities.com"
+  - "discord-attachments-uploads-prd.storage.googleapis.com"
+  - "discord.co"
+  - "discord.com"
+  - "discord.design"
+  - "discord.dev"
+  - "discord.gg"
+  - "discord.gift"
+  - "discord.gifts"
+  - "discord.media"
+  - "discord.new"
+  - "discord.store"
+  - "discord.tools"
+  - "discordactivities.com"
+  - "discordapp.com"
+  - "discordapp.io"
+  - "discordapp.net"
+  - "discordapp.page.link"
+  - "discordcdn.com"
+  - "discordmerch.com"
+  - "discordpartygames.com"
+  - "discordsays.com"
+  - "discordstatus.com"
+  - "hammerandchisel.ssl.zendesk.com"
+  - "watchanimeattheoffice.com"
