@@ -8,6 +8,7 @@
 # 说明：用完整主机名做 domain_suffix，命中自身及子域名；
 # 不截短到注册域，避免误伤同一托管域名下的他人子域名。
 domain_suffix_set:
+  - "au.vban.xyz"
   - "bb.emby.edu.kg"
   - "eb.zzm.li"
   - "emby.111449.xyz"
