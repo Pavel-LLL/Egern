@@ -1,0 +1,39 @@
+name: 中国移动签到
+description: 抓取中国移动 App / 签到页 CK，每天 08:05 自动签到并领取可领奖励；CK 失效时用自动登录模板刷新。原作者 TG@ZenMoFiShi（QX 版 v1.0.1），本模块为 Egern 适配版。安装后打开中国移动 App → 我的 → 签到有礼，进入签到页一次获取 CK。
+author: TG@ZenMoFiShi（Egern 适配）
+homepage: https://github.com/ZenmoFeiShi/Qx
+icon: https://raw.githubusercontent.com/Koolson/Qure/master/IconSet/Color/ChinaMobile.png
+
+scriptings:
+  - http_request:
+      name: cmcc-capture-mark
+      match: '^https:\/\/wx\.10086\.cn\/qwhdhub\/api\/mark\/'
+      script_url: https://raw.githubusercontent.com/Pavel-LLL/Egern/main/egern-scripts/cmcc-sign.egern.js
+      timeout: 30
+  - http_request:
+      name: cmcc-capture-login
+      match: '^https:\/\/(?:wx\.10086\.cn\/qwhdsso\/appTokenLogin|client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin)'
+      script_url: https://raw.githubusercontent.com/Pavel-LLL/Egern/main/egern-scripts/cmcc-sign.egern.js
+      body_required: true
+      timeout: 30
+  - http_response:
+      name: cmcc-capture-page
+      match: '^https:\/\/wx\.10086\.cn\/qwhdhub\/qwhdmark\/'
+      script_url: https://raw.githubusercontent.com/Pavel-LLL/Egern/main/egern-scripts/cmcc-sign.egern.js
+      timeout: 30
+  - http_response:
+      name: cmcc-capture-login-resp
+      match: '^https:\/\/(?:wx\.10086\.cn\/qwhdsso\/appTokenLogin|client\.app\.coc\.10086\.cn\/biz-orange\/LN\/.+autoLogin)'
+      script_url: https://raw.githubusercontent.com/Pavel-LLL/Egern/main/egern-scripts/cmcc-sign.egern.js
+      body_required: true
+      timeout: 30
+  - schedule:
+      name: cmcc-sign-task
+      cron: '5 8 * * *'
+      script_url: https://raw.githubusercontent.com/Pavel-LLL/Egern/main/egern-scripts/cmcc-sign.egern.js
+      timeout: 120
+
+mitm:
+  hostnames:
+    - wx.10086.cn
+    - client.app.coc.10086.cn
