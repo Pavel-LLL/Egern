@@ -1,0 +1,134 @@
+# Bybit 域名规则集 —— 走代理节点
+#
+# 来源（2026-11-13 整合去重）：
+# - Mattease/Bybit-SRS-RULES bybit.list
+# - 0bit2x/bybit bybit.yaml / bybit.list（与 eleven252412/bybit-subs 三份 .list 内容相同）
+# - wuleaves/bybit-loon-rules Bybit.list
+# - U0hZiY/surge-bybit-rule crypto_web_app_rule
+# - lilBam2331/bybit-rule bybit.list（即 blackmatrix7/ios_rule_script Bybit 规则）
+# - xiaosheng668/shadowrocket-bybit-rules bybit.list
+# - D2PEInc/rule bybit
+# - QuixoticHeart/rule-set custom/crypto.list 的 Bybit 部分（及 egern/crypto.yaml）
+# - YIYI-16/Bybit-Rule 只有编译后的 bybit.mrs / bybit.srs 二进制，无法提取文本，未纳入
+#
+# 用法：
+# 1. 把本文件传到你的 GitHub 仓库（如 egern-scripts）
+# 2. 在 Egern 的规则设置里添加规则集，URL 填该文件的 raw 链接
+# 3. 策略选择你的代理策略组（如 Proxy / 节点选择）
+#
+# 处理说明：
+# - 已去重：0bit2x 与 eleven252412 的三份文件内容完全相同；D2PEInc 与 QuixoticHeart
+#   的 Bybit 部分是 blackmatrix7 规则的子集；各源之间重复的域名只保留一份。
+# - 已剔除：blackmatrix7 附带的 amazon.com / amazonaws.com 后缀——一旦写入会把全部
+#   亚马逊 / AWS 流量都导向 Bybit 策略组；a.run.app 与 herokuapp.com 同理是共享托管
+#   域名，后缀形式过于宽泛，只保留了具体的帮助中心主机名。
+# - 已剔除：xiaosheng668 里的 DOMAIN-SUFFIX,bybit / bybiteu（无顶级域，无效），
+#   其作用由下面的 domain_keyword_set: bybit 覆盖。
+# - 未纳入：U0hZiY 的 USER-AGENT / PROCESS-NAME 规则，Egern 规则集 YAML 不支持这两类。
+# - domain_set 是完整主机名精确匹配；domain_suffix_set 命中自身及全部子域名。
+#
+domain_set:
+- app-measurement.com
+- bybit-exchange.github.io
+- bybit-help-center-prod-ac4de1465648.herokuapp.com
+- bybit.ada.support
+
+domain_suffix_set:
+
+  # Bybit 官方域名
+  - byapis.com
+  - byapps.net
+  - bybit-api.com
+  - bybit-aws.com
+  - bybit-global.com
+  - bybit.ae
+  - bybit.biz
+  - bybit.cloud
+  - bybit.co.kr
+  - bybit.com
+  - bybit.com.br
+  - bybit.eu
+  - bybit.global
+  - bybit.id
+  - bybit.kz
+  - bybit.net
+  - bybit.tr
+  - bybitapi.com
+  - bybitassets.com
+  - bybitgeorgia.ge
+  - bybitglobal.com
+  - bybits.org
+  - bycbe.com
+  - bycsi.com
+  - bymj.io
+  - bytick.com
+  - jbybit.com
+
+  # Bybit 混淆 API 域名（防封备用域名）
+  - byabcd.com
+  - byabcde.com
+  - bybdc6.com
+  - byd3c3.com
+  - byffbb.com
+  - bynbc.com
+  - ffbbbdc6d3c353211fe2ba39c9f744cd.com
+  - ffe390afd658c19dcbf707e0597b846d.de
+  - g9904216750.co
+
+  # 第三方服务（上游规则附带：统计、验证、行情、广告等；不需要可整段删除）
+  - appsflyer.com
+  - appsflyersdk.com
+  - aptoslabs.com
+  - aptosnames.com
+  - basescan.org
+  - btrscan.com
+  - coinall.ltd
+  - coingecko.com
+  - coinmarketcap.com
+  - creativecdn.com
+  - dappradar.com
+  - geckoterminal.com
+  - geetest.com
+  - mgid.com
+  - ng-dex.com
+  - niubit.io
+  - online-metrix.net
+  - panora.exchange
+  - smartadserver.com
+  - sumsub.com
+  - triple.app
+  - tronads.io
+  - tronscan.org
+  - website-files.com
+  - wsot2022.com
+
+domain_keyword_set:
+
+  - bybit
+
+no_resolve: true
+
+ip_cidr_set:
+- 3.160.150.37/32
+- 13.32.121.6/32
+- 13.33.187.108/32
+- 18.228.108.163/32
+- 43.133.182.94/32
+- 43.133.238.145/32
+- 43.133.241.84/32
+- 43.135.121.179/32
+- 43.153.238.13/32
+- 43.154.61.67/32
+- 43.160.158.108/32
+- 43.163.16.186/32
+- 43.167.223.175/32
+- 43.175.52.8/32
+- 54.233.163.254/32
+- 104.70.124.203/32
+- 104.116.243.0/24
+- 124.156.229.180/32
+- 138.113.104.63/32
+- 138.113.105.86/32
+- 142.251.215.234/32
+- 150.109.230.182/32
+- 218.58.101.229/32

@@ -1,0 +1,16 @@
+# Emby 域名规则集 —— 直连
+#
+# 说明：用完整主机名做 domain_suffix，命中自身及子域名；
+# 不截短到注册域，避免误伤同一托管域名下的他人子域名。
+
+domain_suffix_set:
+  - "cf.sfcj.org"
+  - "ea139.aytplus.top"
+  - "emby.aurx.top"
+  - "emby.kingemby.com"
+  - "emby.yusen.us.ci"
+  - "hk2.dylan.xin"
+  - "mi.ooxoo.cyou"
+  - "mygo.agagag.eu.org"
+  - "nay.007.us.kg"
+  - "realmme.org"
