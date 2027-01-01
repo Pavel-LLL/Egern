@@ -6,6 +6,7 @@
 // 登录凭证（活动 CK / App CK / 自动登录模板）只保存在 Egern 本地
 // ctx.storage（key: cmcc_sign_egern_v1），不写入脚本或仓库。
 //
+// 多账号版：按手机号分开保存各账号 CK，定时任务逐个账号签到。
 // 用法：安装模块后打开中国移动 App -> 我的 -> 签到有礼，进入签到页一次
 // 自动获取 CK；之后每天 08:05 自动签到并领取可领奖励。
 
@@ -21,6 +22,73 @@ function __storageGet(key) {
 }
 function __storageSet(key, value) {
   try { __ctx.storage.set(key, value); } catch (e) {}
+}
+
+
+// ---- 多账号存储 ----
+// 存储结构：{ v:2, accounts:{ 手机号: 单账号状态 }, order:[手机号...],
+//             lastCapture:{ key, at } }
+// 原版单账号数据（无 accounts 字段）会自动迁移为一个账号。
+let __currentKey = null;
+
+function __readStore() {
+  let raw = null;
+  try { raw = JSON.parse(__storageGet(CMCC_STORE) || "{}") || {}; } catch (e) { raw = {}; }
+  if (raw && raw.accounts && typeof raw.accounts === "object") {
+    if (!Array.isArray(raw.order)) raw.order = Object.keys(raw.accounts);
+    return raw;
+  }
+  const store = { v: 2, accounts: {}, order: [], lastCapture: null };
+  if (raw && (raw.tpl || raw.h5Cookie || raw.appToken || raw.jwt || raw.base)) {
+    const key = __phoneOfState(raw) || "default";
+    store.accounts[key] = raw;
+    store.order = [key];
+  }
+  return store;
+}
+function __writeStore(store) {
+  try { __storageSet(CMCC_STORE, JSON.stringify(store)); } catch (e) {}
+}
+function __phoneOfState(st) {
+  if (!st) return "";
+  if (st.phone && /^1\d{10}$/.test(String(st.phone))) return String(st.phone);
+  if (st.base && st.base.userCheckId) {
+    const n = parseInt(String(st.base.userCheckId), 16);
+    if (n && /^1\d{10}$/.test(String(n))) return String(n);
+  }
+  return "";
+}
+function __ensureAccount(store, key) {
+  if (!store.accounts[key]) {
+    // 只有一个未命名（迁移来的 default）账号时，学到手机号就直接改名保留其 CK
+    if (key !== "default" && store.accounts["default"] && store.order.length === 1
+        && !__phoneOfState(store.accounts["default"])) {
+      store.accounts[key] = store.accounts["default"];
+      delete store.accounts["default"];
+      store.order = [key];
+    } else {
+      store.accounts[key] = {};
+      store.order.push(key);
+    }
+  }
+  return store.accounts[key];
+}
+// 无手机号线索的抓包（活动 CK）归到最近一次可归属抓包的账号；
+// 只有一个账号时归它；都没有时先放 default，学到手机号后自动改名合并。
+function __fallbackKey(store) {
+  const lc = store.lastCapture;
+  if (lc && lc.key && store.accounts[lc.key] && Date.now() - Number(lc.at || 0) < 15 * 60 * 1000) return lc.key;
+  if (store.order.length === 1) return store.order[0];
+  if (lc && lc.key && store.accounts[lc.key]) return lc.key;
+  return store.order.length ? store.order[store.order.length - 1] : "default";
+}
+function __setCurrent(key, attributable) {
+  const store = __readStore();
+  __ensureAccount(store, key);
+  if (attributable) store.lastCapture = { key: key, at: Date.now() };
+  __writeStore(store);
+  __currentKey = key;
+  return key;
 }
 
 // Egern Headers 对象没有文档化的枚举方法：依次尝试 entries()/forEach()，
@@ -406,11 +474,16 @@ function cmccAppTokenFromHeaders(headers) {
 }
 
 function cmccLoad() {
-    try { return JSON.parse(__storageGet(CMCC_STORE) || "{}") || {}; } catch (e) { return {}; }
+    var store = __readStore();
+    var key = __currentKey || __fallbackKey(store);
+    return store.accounts[key] || {};
 }
-
 function cmccSave(state) {
-    try { __storageSet(CMCC_STORE, JSON.stringify(state)); } catch (e) {}
+    var store = __readStore();
+    var key = __currentKey || __fallbackKey(store);
+    __ensureAccount(store, key);
+    store.accounts[key] = state;
+    __writeStore(store);
 }
 
 function cmccUpdate(patch) {
@@ -954,7 +1027,20 @@ export default async function (ctx) {
     // http_response：抓 Set-Cookie / jwt / App 会话，body 原样放行
     let bodyText = "";
     try { bodyText = await ctx.response.text(); } catch (e) {}
-    $request = { url: (ctx.request && ctx.request.url) || "", headers: {} };
+    const reqUrl = (ctx.request && ctx.request.url) || "";
+    // autoLogin 响应里有手机号，可归属到具体账号；其余响应归最近抓包的账号
+    let key = null;
+    if (/\/biz-orange\/LN\/.+\/autoLogin/i.test(reqUrl) && bodyText) {
+      try {
+        const dec = cmccAesDecStr(bodyText, CMCC_RESP_KEY, CMCC_REQ_IV);
+        const d = dec ? JSON.parse(dec) : null;
+        const un = d && d.rspBody ? String(d.rspBody.userName || "") : "";
+        if (/^1\d{10}$/.test(un)) key = un;
+      } catch (e) {}
+    }
+    if (key) __setCurrent(key, true);
+    else __setCurrent(__fallbackKey(__readStore()), false);
+    $request = { url: reqUrl, headers: {} };
     $response = { headers: __headerEntries(ctx.response.headers), body: bodyText };
     try { cmccOnResponse(); } catch (e) { cmccLog("CK 捕获失败：" + cmccError(e)); }
     if (bodyText) return { body: bodyText };
@@ -966,25 +1052,55 @@ export default async function (ctx) {
       // http_request（带 body）：抓 App CK / 自动登录模板，body 原样放行
       let bodyText = "";
       try { bodyText = await ctx.request.text(); } catch (e) {}
+      // 从请求里识别手机号归属账号：appTokenLogin 的 userCheckId（hex）
+      // 或 autoLogin 模板解密后的 tel
+      let key = null;
+      try {
+        if (/\/qwhdsso\/appTokenLogin/i.test(url)) {
+          const obj = JSON.parse(bodyText || "{}");
+          if (obj && obj.userCheckId) {
+            const n = parseInt(String(obj.userCheckId), 16);
+            if (n && /^1\d{10}$/.test(String(n))) key = String(n);
+          }
+        } else {
+          const plain = cmccAesDecStr(bodyText, CMCC_REQ_KEY, CMCC_REQ_IV);
+          const tpl = plain ? JSON.parse(plain) : null;
+          if (tpl && /^1\d{10}$/.test(String(tpl.tel || ""))) key = String(tpl.tel);
+        }
+      } catch (e) {}
+      if (key) __setCurrent(key, true);
+      else __setCurrent(__fallbackKey(__readStore()), false);
       $request = { url: url, headers: __headerEntries(ctx.request.headers), body: bodyText };
       try { cmccOnRequestBody(); } catch (e) { cmccLog("CK 捕获失败：" + cmccError(e)); }
       return { body: bodyText };
     }
-    // http_request（仅 header）：抓活动 CK
+    // http_request（仅 header）：抓活动 CK，归最近抓包的账号
+    __setCurrent(__fallbackKey(__readStore()), false);
     $request = { url: url, headers: __headerEntries(ctx.request.headers), body: "" };
     try { cmccOnRequestHeader(); } catch (e) { cmccLog("CK 捕获失败：" + cmccError(e)); }
     return;
   }
-  // schedule：每日签到
-  try {
-    await cmccTask();
-  } catch (err) {
-    const msg = cmccError(err);
-    cmccLog("任务失败：" + msg);
-    if (/CK|登录|会话|sid|风控|模板|App/.test(msg)) {
-      cmccNotify("CK 已失效，请重新获取", msg + "\n请打开中国移动 App → 我的 → 签到有礼 进入签到页一次");
-    } else {
-      cmccNotify("签到失败", msg.slice(0, 160));
+  // schedule：逐个账号签到
+  const store = __readStore();
+  const keys = store.order.filter(function (k) { return store.accounts[k]; });
+  if (!keys.length) {
+    __currentKey = "default";
+    await cmccTask().catch(function () {});
+    return;
+  }
+  for (let i = 0; i < keys.length; i++) {
+    __currentKey = keys[i];
+    try {
+      await cmccTask();
+    } catch (err) {
+      const msg = cmccError(err);
+      cmccLog("任务失败（" + keys[i] + "）：" + msg);
+      if (/CK|登录|会话|sid|风控|模板|App/.test(msg)) {
+        cmccNotify("CK 已失效，请重新获取", msg + "\n请切换到该账号后打开中国移动 App → 我的 → 签到有礼 进入签到页一次");
+      } else {
+        cmccNotify("签到失败", msg.slice(0, 160));
+      }
     }
+    if (i < keys.length - 1) await cmccSleep(3000);
   }
 }
